@@ -21,11 +21,14 @@ lease see the demonstration code below ingesting all your data and applying basi
 - [Project](https://www.quantconnect.com/project/19453993)
 - [Backtest](https://www.quantconnect.com/terminal/processCache/?request=embedded_backtest_7c06be2e3c1ca674ed7959851d75c857.html)
 
-3. NEW: Fund Flows
+3. Fund Flows
 - [Project](https://www.quantconnect.com/terminal/processCache/?request=embedded_backtest_71628f62614dda8256dc32d6eaf729d3.html)
 
-4. NEW: Fund Flows and Returns
+4. Fund Flows and Returns
 - [Project](https://www.quantconnect.com/terminal/processCache/?request=embedded_backtest_f8aaf4a2a481017f1967cf68d7ab2115.html)
+
+5. Import all the ETFG/Principal data available and prints data frames for you to explore. Prices for the assets found are also imported in parallel.
+- [Project](https://www.quantconnect.com/terminal/processCache/?request=embedded_backtest_cac826c43ab532ef84fc5edb153c024e.html)
 
 ## Trading costs
 
