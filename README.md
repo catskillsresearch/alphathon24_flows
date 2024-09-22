@@ -9,6 +9,10 @@ We are being asked to produce a function which measures the flows of all the ETF
 2. Then aggregate flows at the country level, 
 3. Then use the aggregated flow metric by country (or sector) to construct your flow metric by chosen ETFs
 
+## In-sample period, out of sample period
+
+TBD
+
 ## Sample projects
 
 lease see the demonstration code below ingesting all your data and applying basic strategies to it - 
