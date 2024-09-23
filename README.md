@@ -9,9 +9,23 @@ We are being asked to produce a function which measures the flows of all the ETF
 2. Then aggregate flows at the country level, 
 3. Then use the aggregated flow metric by country (or sector) to construct your flow metric by chosen ETFs
 
+## Strategy constraints
+
+None
+
+## Notional
+
+$1B
+
 ## In-sample period, out of sample period
 
-TBD
+### Test/train period
+
+Up to 31AUG24
+
+### Validation period
+
+SEP24
 
 ## Sample projects
 
