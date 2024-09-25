@@ -1,0 +1,61 @@
+# region imports
+from AlgorithmImports import *
+from collections import defaultdict
+from fund_flow import FundFlow
+from sortedcontainers import SortedDict
+# endregion
+
+class ETFGFundFlowsAlgorithm(QCAlgorithm):
+    def initialize(self):
+        self.set_start_date(2022, 1, 1)
+        self.set_end_date(2022, 12, 31)
+        self.starting_cash = 1_000_000_000  # Store the starting cash
+        self.set_cash(self.starting_cash)
+        self.set_security_initializer(
+            BrokerageModelSecurityInitializer(self.brokerage_model, FuncSecuritySeeder(self.get_last_known_prices))
+        )
+        self.universe_settings.resolution = Resolution.DAILY
+        self._universe = self.add_universe(FundFlow, 'FundFlow', Resolution.DAILY, self._select_assets)
+        spy = Symbol.create('SPY', SecurityType.EQUITY, Market.USA)
+        self.schedule.on(self.date_rules.month_start(spy), self.time_rules.midnight, self._rebalance)
+        self.equity_over_time = defaultdict(float)
+
+    def _select_assets(self, data):
+        etfs_bought = [etf for etf in data if etf.fund_flow > 0]
+        return [etf.symbol for etf in sorted(etfs_bought, key=lambda etf: etf.fund_flow / etf.nav)[-5:]]
+
+    def _rebalance(self):
+        if not self._universe.selected:
+            return
+        symbols = [symbol for symbol in self._universe.selected if self.securities[symbol].price]
+        if not symbols:
+            return
+        weight = 0.95 / len(symbols)
+        for symbol in symbols:
+            self.set_holdings(symbol, weight, True)
+
+    def on_data(self, data):
+        self.equity_over_time[self.time] = self.portfolio.total_portfolio_value
+
+    def on_end_of_algorithm(self):
+        annualized_return = self.calculate_annualized_return()
+        max_drawdown = self.calculate_max_drawdown()
+        calmar_ratio = annualized_return / abs(max_drawdown)
+        self.add_statistic("Calmar Ratio", calmar_ratio)
+
+    def calculate_annualized_return(self) -> float:
+        starting_capital = self.starting_cash
+        final_capital = self.portfolio.total_portfolio_value
+        years = (self.end_date - self.start_date).days / 365.25
+        return ((final_capital / starting_capital) ** (1 / years)) - 1
+        
+    def calculate_max_drawdown(self) -> float:
+        peak = -float('inf')
+        max_drawdown = 0
+        for time, value in self.equity_over_time.items():
+            if value > peak:
+                peak = value
+            drawdown = (peak - value) / peak
+            if drawdown > max_drawdown:
+                max_drawdown = drawdown
+        return max_drawdown
