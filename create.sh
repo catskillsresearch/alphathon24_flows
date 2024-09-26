@@ -7,3 +7,11 @@ pip install --upgrade jupyter
 pip install --upgrade ipywidgets
 pip install jupyter_contrib_nbextensions
 pip install lean
+
+pip install sphinx
+pip install sphinx-themes
+pip install sphinxcontrib-bibtex
+pip install graphviz
+pip install plantuml
+pip install docutils
+pip install pygments
