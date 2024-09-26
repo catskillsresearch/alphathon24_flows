@@ -39,6 +39,6 @@ def significant_correlations_for_lag(lag, df_etf_industry, df_ret, df_fund_flow)
     correlations.sort()
     print(f"Number of significant correlations (p < {significance_level}):", len(significant_correlations), 'out of', len(correlations))
     A = np.array([x for x in correlations if np.isfinite(x)])
-    plot_empirical_distribution(A, f'Correlation of 0D flow with {lag}D return', 'Correlation')
+    plot_empirical_distribution(A, f'ETF correlation of 0D flow with {lag}D return', 'Correlation')
     df = pd.DataFrame(significant_correlations, columns = ['ticker', 'lag', 'correlation', 'p-value']).sort_values('correlation')
     return df
