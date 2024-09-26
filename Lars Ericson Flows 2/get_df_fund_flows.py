@@ -5,7 +5,7 @@ from AlgorithmImports import *
 from list_csv_files_in_object_store import list_csv_files_in_object_store
 from io import StringIO
 
-def get_df_fund_flows(qb, fn):
+def get_df_fund_flows(qb, symbols, fn):
     fns = list_csv_files_in_object_store(qb, 'etfg_fundflow_us/')
     flow_dfs = []
     for fn in fns:
