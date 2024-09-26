@@ -5,14 +5,14 @@ from AlgorithmImports import *
 
 class FundFlow(PythonData):
 
-    def get_source(self, config: SubscriptionDataConfig, date: datetime, is_live: bool):
+    def get_source(self, config, date, is_live):
         return SubscriptionDataSource(
             f"etfg_fundflow_us/{date.year}/{date.strftime('%Y%m%d')}_fundflow_v2.csv",
             SubscriptionTransportMedium.OBJECT_STORE,
             FileFormat.CSV
         )
 
-    def reader(self, config: SubscriptionDataConfig, line: str, date: datetime, is_live: bool):
+    def reader(self, config, line, date, is_live):
         data = [x for x in line.split(',') if x]
         if len(data) < 6:
             return None

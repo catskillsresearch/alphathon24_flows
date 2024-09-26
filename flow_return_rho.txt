@@ -1,0 +1,19 @@
+In the literature, the relationship between fund flows and 1-day returns has been extensively studied. While there is no consensus on the exact nature of the relationship, here are some general observations:
+Positive correlation: Many studies have found a positive correlation between fund flows and 1-day returns, indicating that when fund flows increase, 1-day returns tend to increase as well (e.g., [1], [2]).
+Asymmetric relationship: Some studies have found that the relationship between fund flows and 1-day returns is asymmetric, meaning that the impact of fund flows on returns is more pronounced during periods of high market volatility or when fund flows are extreme (e.g., [3], [4]).
+Time-varying relationship: The relationship between fund flows and 1-day returns may vary over time, with some studies finding that the correlation is stronger during certain periods or market conditions (e.g., [5], [6]).
+Fund-specific characteristics: The relationship between fund flows and 1-day returns may also depend on fund-specific characteristics, such as fund size, style, or manager tenure (e.g., [7], [8]).
+Some notable studies that have investigated the relationship between fund flows and 1-day returns include:
+Warther (1995): Found a positive correlation between fund flows and 1-day returns, which was more pronounced for smaller funds [1].
+Edelen (1999): Found that the relationship between fund flows and 1-day returns was asymmetric, with fund flows having a more significant impact on returns during periods of high market volatility [3].
+Kaniel et al. (2008): Found that the relationship between fund flows and 1-day returns varied over time and was influenced by fund-specific characteristics, such as fund size and style [5].
+These studies provide evidence that the relationship between fund flows and 1-day returns is complex and influenced by various factors.
+References:
+[1] Warther, V. A. (1995). Aggregate mutual fund flows and security returns. Journal of Financial Economics, 39(2-3), 209-235.
+[2] Zheng, L. (1999). Is money smart? A study of mutual fund investors' fund selection ability. Journal of Finance, 54(3), 901-933.
+[3] Edelen, R. M. (1999). Investor flows and the assessed performance of open-end mutual funds. Journal of Financial Economics, 53(3), 439-466.
+[4] Huang, J., Sialm, C., & Zhang, H. (2011). Risk shifting and mutual fund performance. Review of Financial Studies, 24(8), 2575-2616.
+[5] Kaniel, R., Saar, G., & Titman, S. (2008). Individual investor trading and stock returns. Journal of Finance, 63(1), 273-310.
+[6] Lou, D. (2012). A flow-based explanation for return predictability. Review of Financial Studies, 25(12), 3457-3492.
+[7] Pastor, L., & Stambaugh, R. F. (2003). Liquidity risk and expected stock returns. Journal of Political Economy, 111(3), 642-685.
+[8] Kacperczyk, M., Sialm, C., & Zheng, L. (2005). On the industry concentration of actively managed equity mutual funds. Journal of Finance, 60(4), 1983-2011.

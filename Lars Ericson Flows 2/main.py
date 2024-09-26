@@ -8,7 +8,7 @@ from sortedcontainers import SortedDict
 class ETFGFundFlowsAlgorithm(QCAlgorithm):
     def initialize(self):
         self.set_start_date(2022, 1, 1)
-        self.set_end_date(2022, 12, 15)
+        self.set_end_date(2022, 4, 1)
         self.starting_cash = 1_000_000_000
         self.set_cash(self.starting_cash)
         self.set_security_initializer(

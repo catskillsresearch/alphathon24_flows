@@ -8,7 +8,7 @@ from sortedcontainers import SortedDict
 class ETFGFundFlowsAlgorithm(QCAlgorithm):
     def initialize(self):
         self.set_start_date(2022, 1, 1)
-        self.set_end_date(2022, 12, 31)
+        self.set_end_date(2022, 2, 8)
         self.starting_cash = 1_000_000_000  # Store the starting cash
         self.set_cash(self.starting_cash)
         self.set_security_initializer(
@@ -22,6 +22,7 @@ class ETFGFundFlowsAlgorithm(QCAlgorithm):
 
     def _select_assets(self, data):
         etfs_bought = [etf for etf in data if etf.fund_flow > 0]
+        self.debug(f'symbols {etfs_bought[0].symbol}')
         return [etf.symbol for etf in sorted(etfs_bought, key=lambda etf: etf.fund_flow / etf.nav)[-5:]]
 
     def _rebalance(self):
@@ -37,11 +38,12 @@ class ETFGFundFlowsAlgorithm(QCAlgorithm):
     def on_data(self, data):
         self.equity_over_time[self.time] = self.portfolio.total_portfolio_value
 
+    # Calmar Ratio
     def on_end_of_algorithm(self):
         annualized_return = self.calculate_annualized_return()
         max_drawdown = self.calculate_max_drawdown()
-        calmar_ratio = annualized_return / abs(max_drawdown)
-        self.add_statistic("Calmar Ratio", calmar_ratio)
+        calmar_ratio = 0 if max_drawdown == 0 else annualized_return / abs(max_drawdown)
+        self.set_summary_statistic("Calmar Ratio", calmar_ratio)
 
     def calculate_annualized_return(self) -> float:
         starting_capital = self.starting_cash
