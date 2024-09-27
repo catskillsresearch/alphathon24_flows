@@ -21,18 +21,32 @@ class ETFGFundFlowsAlgorithm(QCAlgorithm):
         fn = 'ericson_df_etf_industry.csv'  
         str = self.object_store.read(fn)
         self.df_etf_industry = pd.read_csv(StringIO(str))
-        # self.df_etf_industry['symbol'] = self.df_etf_industry['symbol'].apply(lambda x: x.split(' ')[0])
         self.restrict_to = self.df_etf_industry.symbol.values
         self.schedule.on(
             self.date_rules.every_day(spy),
             self.time_rules.before_market_open(spy, 10), self._rebalance)
         self.equity_over_time = defaultdict(float)
-
+        self.strategies = ['Highest NAV Top 10 Long',
+                           'Highest NAV Flows In Top 10 Long',
+                           'Hghest NAV Flows Out Top 10 Long']
+        self.strategy = self.strategies[2]
+        self.set_name(self.strategy)
+        
     def _select_assets(self, data):
         current_date = self.Time.date()
-        etfs = [etf for etf in data if etf.fund_flow != 0 and etf.symbol in self.restrict_to]
-        symbols = [etf.symbol for etf in sorted(etfs, key=lambda etf: etf.fund_flow / etf.nav)[-5:]]
+        etfs = list(sorted([etf for etf in data if etf.symbol in self.restrict_to and etf.nav > 0], key=lambda etf: etf.nav))
+        if self.strategy == 'Highest NAV Flows In Top 10 Long':
+            etfs = [etf for etf in etfs if etf.fund_flow > 0]
+            self.debug(f'a strategy {self.strategy}')
+        elif self.strategy == 'Highest NAV Flows Out Top 10 Long':
+            etfs = [etf for etf in etfs if etf.fund_flow < 0]
+            self.debug(f'b strategy {self.strategy}')
+        else:
+            self.debug(f'c strategy {self.strategy}')
+        symbols = [etf.symbol for etf in etfs[-10:]]
         self.debug(f'{len(symbols)} symbols for {str(current_date)} uni {data[0].symbol} restr {self.restrict_to[0]}')
+        pf = ' '.join([str(x) for x in symbols])
+        self.debug(pf)
         return symbols
 
     def _rebalance(self):
@@ -41,7 +55,7 @@ class ETFGFundFlowsAlgorithm(QCAlgorithm):
         symbols = [symbol for symbol in self._universe.selected if self.securities[symbol].price]
         if not symbols:
             return
-        weight = 0.95 / len(symbols)
+        weight = 0.9 / len(symbols)
         for symbol in symbols:
             self.set_holdings(symbol, weight, True)
 
