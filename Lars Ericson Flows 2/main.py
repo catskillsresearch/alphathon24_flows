@@ -26,19 +26,27 @@ class ETFGFundFlowsAlgorithm(QCAlgorithm):
             self.date_rules.every_day(spy),
             self.time_rules.before_market_open(spy, 10), self._rebalance)
         self.equity_over_time = defaultdict(float)
+        self.opening_prices = {}
         self.strategies = ['Highest NAV Top 10 Long',
                            'Highest NAV Flows In Top 10 Long',
-                           'Hghest NAV Flows Out Top 10 Long']
-        self.strategy = self.strategies[2]
+                           'Hghest NAV Flows Out Top 10 Long',
+                           'Hghest NAV Flows Out Top 10 Long 5% stop loss']
+        self.strategy = self.strategies[3]
         self.set_name(self.strategy)
-        
+        if self.strategy == 'Hghest NAV Flows Out Top 10 Long 5% stop loss':
+            self.stop_loss_percentage = 0.05
+
     def _select_assets(self, data):
         current_date = self.Time.date()
+        self.debug(f'select_assets: {str(current_date)}')
         etfs = list(sorted([etf for etf in data if etf.symbol in self.restrict_to and etf.nav > 0], key=lambda etf: etf.nav))
         if self.strategy == 'Highest NAV Flows In Top 10 Long':
             etfs = [etf for etf in etfs if etf.fund_flow > 0]
             self.debug(f'a strategy {self.strategy}')
         elif self.strategy == 'Highest NAV Flows Out Top 10 Long':
+            etfs = [etf for etf in etfs if etf.fund_flow < 0]
+            self.debug(f'b strategy {self.strategy}')
+        elif self.strategy == 'Hghest NAV Flows Out Top 10 Long 5% stop loss':
             etfs = [etf for etf in etfs if etf.fund_flow < 0]
             self.debug(f'b strategy {self.strategy}')
         else:
@@ -59,14 +67,22 @@ class ETFGFundFlowsAlgorithm(QCAlgorithm):
         for symbol in symbols:
             self.set_holdings(symbol, weight, True)
 
+    def set_stop_loss(self, data):
+        for symbol, security in self.securities.items():
+            if security.invested:
+                stop_price = security.price * 0.95
+                self.stop_market_order(symbol, -security.holdings.quantity, stop_price)
+
     def on_data(self, data):
         self.equity_over_time[self.time] = self.portfolio.total_portfolio_value
+        if self.strategy == 'Hghest NAV Flows Out Top 10 Long 5% stop loss':
+            self.set_stop_loss(data)
 
     def on_end_of_algorithm(self):
         annualized_return = self.calculate_annualized_return()
         max_drawdown = self.calculate_max_drawdown()
         calmar_ratio = annualized_return / abs(max_drawdown)
-        self.set_runtime_statistic("Calmar Ratio", calmar_ratio)
+        self.set_runtime_statistic("Calmar Ratio", round(calmar_ratio, 2))
         self.debug(f'Calmar Ratio: {calmar_ratio}')
 
     def calculate_annualized_return(self) -> float:
