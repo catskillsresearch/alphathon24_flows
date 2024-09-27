@@ -3,6 +3,7 @@ from AlgorithmImports import *
 from collections import defaultdict
 from fund_flow import FundFlow
 from sortedcontainers import SortedDict
+from io import StringIO
 # endregion
 
 class ETFGFundFlowsAlgorithm(QCAlgorithm):
@@ -17,12 +18,22 @@ class ETFGFundFlowsAlgorithm(QCAlgorithm):
         self.universe_settings.resolution = Resolution.DAILY
         self._universe = self.add_universe(FundFlow, 'FundFlow', Resolution.DAILY, self._select_assets)
         spy = Symbol.create('SPY', SecurityType.EQUITY, Market.USA)
-        self.schedule.on(self.date_rules.month_start(spy), self.time_rules.midnight, self._rebalance)
+        fn = 'ericson_df_etf_industry.csv'  
+        str = self.object_store.read(fn)
+        self.df_etf_industry = pd.read_csv(StringIO(str))
+        # self.df_etf_industry['symbol'] = self.df_etf_industry['symbol'].apply(lambda x: x.split(' ')[0])
+        self.restrict_to = self.df_etf_industry.symbol.values
+        self.schedule.on(
+            self.date_rules.every_day(spy),
+            self.time_rules.before_market_open(spy, 10), self._rebalance)
         self.equity_over_time = defaultdict(float)
 
     def _select_assets(self, data):
-        etfs_bought = [etf for etf in data if etf.fund_flow > 0]
-        return [etf.symbol for etf in sorted(etfs_bought, key=lambda etf: etf.fund_flow / etf.nav)[-5:]]
+        current_date = self.Time.date()
+        etfs = [etf for etf in data if etf.fund_flow != 0 and etf.symbol in self.restrict_to]
+        symbols = [etf.symbol for etf in sorted(etfs, key=lambda etf: etf.fund_flow / etf.nav)[-5:]]
+        self.debug(f'{len(symbols)} symbols for {str(current_date)} uni {data[0].symbol} restr {self.restrict_to[0]}')
+        return symbols
 
     def _rebalance(self):
         if not self._universe.selected:
@@ -52,7 +63,7 @@ class ETFGFundFlowsAlgorithm(QCAlgorithm):
 
     def calculate_max_drawdown(self) -> float:
         peak = -float('inf')
-        max_drawdown = 0
+        max_drawdown = 0.001
         for time, value in self.equity_over_time.items():
             if value > peak:
                 peak = value
