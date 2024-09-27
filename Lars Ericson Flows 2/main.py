@@ -4,19 +4,49 @@ from collections import defaultdict
 from fund_flow import FundFlow
 from sortedcontainers import SortedDict
 from io import StringIO
-from enum import StrEnum
+from FlowStrat import FlowStrat
 # endregion
 
-class FlowStrat(StrEnum):
-    TOP10_NAV_LONG = 'Highest NAV Top 10 Long'
-    TOP10_NAV_LONG_FLOWS_NEG = 'Highest NAV Flows In Top 10 Long'
-    TOP10_NAV_LONG_FLOWS_POS = 'Highest NAV Flows Out Top 10 Long'
-    TOP10_NAV_LONG_FLOWS_NEG_STOP5 = 'Highest NAV Flows Out Top 10 Long 5% stop loss'
-    TOP10_NAV_LONG_FLOWS_POS_STOP5 = 'Highest NAV Flows In Top 10 Long 5% stop loss'
-    TOP10_NAV_LS_FLOWS_POSNEG_STOP2 = 'Highest NAV Top 5 Flows In Long Flows Out Short 2% stop loss'
-    TOP10_NAV_LS_FLOWS_NEGPOS_STOP2 = 'Highest NAV Top 5 Flows In Long Flows Out Short 2% stop loss'
+class CalmarAlgorithm(QCAlgorithm):
 
-class ETFGFundFlowsAlgorithm(QCAlgorithm):
+    def __init__(self):
+        super().__init__()
+        self.debug("Calmar Init!!")
+        self.opening_prices = {}
+        self.equity_over_time = defaultdict(float)
+
+    def on_data(self, data):
+        self.equity_over_time[self.time] = self.portfolio.total_portfolio_value
+
+    def on_end_of_algorithm(self):
+        annualized_return = self.calculate_annualized_return()
+        max_drawdown = self.calculate_max_drawdown()
+        calmar_ratio = annualized_return / abs(max_drawdown)
+        self.set_runtime_statistic("Calmar Ratio", round(calmar_ratio, 2))
+        self.debug(f'Calmar Ratio: {calmar_ratio}')
+
+    def calculate_annualized_return(self) -> float:
+        starting_capital = self.starting_cash
+        final_capital = self.portfolio.total_portfolio_value
+        years = (self.end_date - self.start_date).days / 365.25
+        return ((final_capital / starting_capital) ** (1 / years)) - 1
+
+    def calculate_max_drawdown(self) -> float:
+        peak = -float('inf')
+        max_drawdown = 0.001
+        for time, value in self.equity_over_time.items():
+            if value > peak:
+                peak = value
+            drawdown = (peak - value) / peak
+            if drawdown > max_drawdown:
+                max_drawdown = drawdown
+        return max_drawdown
+
+class ETFGFundFlowsAlgorithm(CalmarAlgorithm):
+
+    def __init__(self):
+        CalmarAlgorithm.__init__(self)
+
     def initialize(self):
         self.set_start_date(2022, 1, 1)
         self.set_end_date(2022, 2, 1) # 4/1 for full scenario
@@ -28,15 +58,11 @@ class ETFGFundFlowsAlgorithm(QCAlgorithm):
         self.universe_settings.resolution = Resolution.DAILY
         self._universe = self.add_universe(FundFlow, 'FundFlow', Resolution.DAILY, self._select_assets)
         spy = Symbol.create('SPY', SecurityType.EQUITY, Market.USA)
-        fn = 'ericson_df_etf_industry.csv'  
-        S = self.object_store.read(fn)
-        self.df_etf_industry = pd.read_csv(StringIO(S))
+        self.get_etf_industry()
         self.restrict_to = self.df_etf_industry.symbol.values
         self.schedule.on(
             self.date_rules.every_day(spy),
             self.time_rules.before_market_open(spy, 10), self._rebalance)
-        self.equity_over_time = defaultdict(float)
-        self.opening_prices = {}
         self.strategy = FlowStrat.TOP10_NAV_LONG
         self.set_name(str(self.strategy))
         if self.strategy == FlowStrat.TOP10_NAV_LONG_FLOWS_POS_STOP5:
@@ -80,30 +106,11 @@ class ETFGFundFlowsAlgorithm(QCAlgorithm):
                 self.stop_market_order(symbol, -security.holdings.quantity, stop_price)
 
     def on_data(self, data):
-        self.equity_over_time[self.time] = self.portfolio.total_portfolio_value
+        CalmarAlgorithm.on_data(self, data)
         if self.strategy == FlowStrat.TOP10_NAV_LONG_FLOWS_NEG_STOP5:
             self.set_stop_loss(data)
 
-    def on_end_of_algorithm(self):
-        annualized_return = self.calculate_annualized_return()
-        max_drawdown = self.calculate_max_drawdown()
-        calmar_ratio = annualized_return / abs(max_drawdown)
-        self.set_runtime_statistic("Calmar Ratio", round(calmar_ratio, 2))
-        self.debug(f'Calmar Ratio: {calmar_ratio}')
-
-    def calculate_annualized_return(self) -> float:
-        starting_capital = self.starting_cash
-        final_capital = self.portfolio.total_portfolio_value
-        years = (self.end_date - self.start_date).days / 365.25
-        return ((final_capital / starting_capital) ** (1 / years)) - 1
-
-    def calculate_max_drawdown(self) -> float:
-        peak = -float('inf')
-        max_drawdown = 0.001
-        for time, value in self.equity_over_time.items():
-            if value > peak:
-                peak = value
-            drawdown = (peak - value) / peak
-            if drawdown > max_drawdown:
-                max_drawdown = drawdown
-        return max_drawdown
+    def get_etf_industry(self):
+        fn = 'ericson_df_etf_industry.csv'  
+        S = self.object_store.read(fn)
+        self.df_etf_industry = pd.read_csv(StringIO(S))
