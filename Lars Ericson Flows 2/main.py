@@ -4,12 +4,22 @@ from collections import defaultdict
 from fund_flow import FundFlow
 from sortedcontainers import SortedDict
 from io import StringIO
+from enum import StrEnum
 # endregion
+
+class FlowStrat(StrEnum):
+    TOP10_NAV_LONG = 'Highest NAV Top 10 Long'
+    TOP10_NAV_LONG_FLOWS_NEG = 'Highest NAV Flows In Top 10 Long'
+    TOP10_NAV_LONG_FLOWS_POS = 'Highest NAV Flows Out Top 10 Long'
+    TOP10_NAV_LONG_FLOWS_NEG_STOP5 = 'Highest NAV Flows Out Top 10 Long 5% stop loss'
+    TOP10_NAV_LONG_FLOWS_POS_STOP5 = 'Highest NAV Flows In Top 10 Long 5% stop loss'
+    TOP10_NAV_LS_FLOWS_POSNEG_STOP2 = 'Highest NAV Top 5 Flows In Long Flows Out Short 2% stop loss'
+    TOP10_NAV_LS_FLOWS_NEGPOS_STOP2 = 'Highest NAV Top 5 Flows In Long Flows Out Short 2% stop loss'
 
 class ETFGFundFlowsAlgorithm(QCAlgorithm):
     def initialize(self):
         self.set_start_date(2022, 1, 1)
-        self.set_end_date(2022, 4, 1)
+        self.set_end_date(2022, 2, 1) # 4/1 for full scenario
         self.starting_cash = 1_000_000_000
         self.set_cash(self.starting_cash)
         self.set_security_initializer(
@@ -19,39 +29,35 @@ class ETFGFundFlowsAlgorithm(QCAlgorithm):
         self._universe = self.add_universe(FundFlow, 'FundFlow', Resolution.DAILY, self._select_assets)
         spy = Symbol.create('SPY', SecurityType.EQUITY, Market.USA)
         fn = 'ericson_df_etf_industry.csv'  
-        str = self.object_store.read(fn)
-        self.df_etf_industry = pd.read_csv(StringIO(str))
+        S = self.object_store.read(fn)
+        self.df_etf_industry = pd.read_csv(StringIO(S))
         self.restrict_to = self.df_etf_industry.symbol.values
         self.schedule.on(
             self.date_rules.every_day(spy),
             self.time_rules.before_market_open(spy, 10), self._rebalance)
         self.equity_over_time = defaultdict(float)
         self.opening_prices = {}
-        self.strategies = ['Highest NAV Top 10 Long',
-                           'Highest NAV Flows In Top 10 Long',
-                           'Hghest NAV Flows Out Top 10 Long',
-                           'Hghest NAV Flows Out Top 10 Long 5% stop loss']
-        self.strategy = self.strategies[3]
-        self.set_name(self.strategy)
-        if self.strategy == 'Hghest NAV Flows Out Top 10 Long 5% stop loss':
+        self.strategy = FlowStrat.TOP10_NAV_LONG
+        self.set_name(str(self.strategy))
+        if self.strategy == FlowStrat.TOP10_NAV_LONG_FLOWS_POS_STOP5:
             self.stop_loss_percentage = 0.05
 
     def _select_assets(self, data):
         current_date = self.Time.date()
         self.debug(f'select_assets: {str(current_date)}')
         etfs = list(sorted([etf for etf in data if etf.symbol in self.restrict_to and etf.nav > 0], key=lambda etf: etf.nav))
-        if self.strategy == 'Highest NAV Flows In Top 10 Long':
+        if self.strategy == FlowStrat.TOP10_NAV_LONG_FLOWS_POS:
             etfs = [etf for etf in etfs if etf.fund_flow > 0]
             self.debug(f'a strategy {self.strategy}')
-        elif self.strategy == 'Highest NAV Flows Out Top 10 Long':
+        elif self.strategy == FlowStrat.TOP10_NAV_LONG_FLOWS_NEG:
             etfs = [etf for etf in etfs if etf.fund_flow < 0]
             self.debug(f'b strategy {self.strategy}')
-        elif self.strategy == 'Hghest NAV Flows Out Top 10 Long 5% stop loss':
+        elif self.strategy == FlowStrat.TOP10_NAV_LONG_FLOWS_NEG_STOP5:
             etfs = [etf for etf in etfs if etf.fund_flow < 0]
-            self.debug(f'b strategy {self.strategy}')
-        else:
             self.debug(f'c strategy {self.strategy}')
-        symbols = [etf.symbol for etf in etfs[-10:]]
+        else:
+            self.debug(f'd strategy {self.strategy}')
+        symbols = [etf.symbol for etf in etfs][-10:]
         self.debug(f'{len(symbols)} symbols for {str(current_date)} uni {data[0].symbol} restr {self.restrict_to[0]}')
         pf = ' '.join([str(x) for x in symbols])
         self.debug(pf)
@@ -75,7 +81,7 @@ class ETFGFundFlowsAlgorithm(QCAlgorithm):
 
     def on_data(self, data):
         self.equity_over_time[self.time] = self.portfolio.total_portfolio_value
-        if self.strategy == 'Hghest NAV Flows Out Top 10 Long 5% stop loss':
+        if self.strategy == FlowStrat.TOP10_NAV_LONG_FLOWS_NEG_STOP5:
             self.set_stop_loss(data)
 
     def on_end_of_algorithm(self):
