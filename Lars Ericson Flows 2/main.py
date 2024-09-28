@@ -7,21 +7,22 @@ from ETFAlgorithm import ETFAlgorithm
 class ETFGFundFlowsAlgorithm(ETFAlgorithm):
 
     def initialize(self):
-        strat = FlowStrat.TOP10_NAV_LONG_FLOWS_POS
+        strat = FlowStrat.TOP10_NAV_LONG_FLOWS_NEG_STOP5
         finish = (2022,4,1)
+        self.debug('hi')
         self.boilerplate(strat, *finish)
+        self.debug('there')
         self.set_stop_percentage(strat)
+        self.debug('sailor')
 
     def _select_assets(self, data):
         current_date = self.Time.date()
         self.debug(f'select_assets: {str(current_date)[0:10]} strategy {str(self.strategy)[0:10]}')
         etfs = list(sorted([etf for etf in data if etf.symbol in self.restrict_to and etf.nav > 0], key=lambda etf: etf.nav))
-        if self.strategy == FlowStrat.TOP10_NAV_LONG_FLOWS_NEG:
+        if self.strategy in [FlowStrat.TOP10_NAV_LONG_FLOWS_NEG, FlowStrat.TOP10_NAV_LONG_FLOWS_NEG_STOP5]:
             etfs = [etf for etf in etfs if etf.fund_flow < 0]
-        elif self.strategy == FlowStrat.TOP10_NAV_LONG_FLOWS_POS:
+        elif self.strategy in [FlowStrat.TOP10_NAV_LONG_FLOWS_POS_STOP5, FlowStrat.TOP10_NAV_LONG_FLOWS_POS]:
             etfs = [etf for etf in etfs if etf.fund_flow > 0]
-        elif self.strategy == FlowStrat.TOP10_NAV_LONG_FLOWS_NEG_STOP5:
-            etfs = [etf for etf in etfs if etf.fund_flow < 0]
         symbols = [etf.symbol for etf in etfs][-10:]
         self.debug(f'{len(symbols)} symbols for {str(current_date)} uni {data[0].symbol} restr {self.restrict_to[0]}')
         pf = ' '.join([str(x) for x in symbols])
@@ -31,6 +32,8 @@ class ETFGFundFlowsAlgorithm(ETFAlgorithm):
     def _rebalance(self):
         if not self._universe.selected:
             return
+        n = len(self._universe.selected)
+        self.debug(f'rebalance {n}')
         symbols = [symbol for symbol in self._universe.selected if self.securities[symbol].price]
         if not symbols:
             return
@@ -39,6 +42,7 @@ class ETFGFundFlowsAlgorithm(ETFAlgorithm):
             self.set_holdings(symbol, weight, True)
 
     def on_data(self, data):
+        self.debug('on_data')
         super().on_data(data)
         self.set_stop_percentage(data)
 
@@ -51,6 +55,7 @@ class ETFGFundFlowsAlgorithm(ETFAlgorithm):
                 pm = -1. if security.holdings.quantity > 0 else 1.
                 stop_price = security.price * (1 + pm * self.stop_loss_percentage)
                 self.stop_market_order(symbol, -security.holdings.quantity, stop_price)
+                self.debug(f'stop {symbol} {security.holdings.quantity} @ {stop_price}')
 
     def __init__(self):
         super().__init__()
