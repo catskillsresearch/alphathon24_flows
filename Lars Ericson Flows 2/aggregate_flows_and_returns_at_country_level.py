@@ -4,7 +4,7 @@ from AlgorithmImports import *
 
 from tqdm import tqdm
 
-def aggregate_flows_and_returns_at_country_level(etf_country, df_ret, df_fund_flow):
+def aggregate_flows_and_returns_at_country_level(etf_country, df_ret, df_fund_flow, df_terms_correlated):
     df_ret.columns = ['Date', 'Ticker', 'Ret2D', 'Close']
     df_ret_flow = pd.merge(df_fund_flow, df_ret, on = ['Date', 'Ticker'])
     countries = []
