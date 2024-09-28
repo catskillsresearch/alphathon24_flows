@@ -1,4 +1,7 @@
 # region imports
+from AlgorithmImports import *
+# endregion
+# region imports
 from enum import StrEnum
 # endregion
 
