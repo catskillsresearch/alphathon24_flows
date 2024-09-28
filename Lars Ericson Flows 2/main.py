@@ -2,18 +2,21 @@
 from AlgorithmImports import *
 from FlowStrat import FlowStrat, stop_percentage_of
 from ETFAlgorithm import ETFAlgorithm
+from fund_flow import FundFlow
 # endregion
 
 class ETFGFundFlowsAlgorithm(ETFAlgorithm):
 
     def initialize(self):
-        strat = FlowStrat.TOP10_NAV_LONG_FLOWS_NEG_STOP5
+        strat = FlowStrat.TOP10_NAV_LONG # TOP10_NAV_LONG_FLOWS_POS_STOP5
         finish = (2022,4,1)
-        self.debug('hi')
         self.boilerplate(strat, *finish)
-        self.debug('there')
+        self._universe = self.add_universe(FundFlow, 'FundFlow', Resolution.DAILY, self._select_assets)
         self.set_stop_percentage(strat)
-        self.debug('sailor')
+        spy = Symbol.create('SPY', SecurityType.EQUITY, Market.USA)
+        self.schedule.on(
+            self.date_rules.every_day(spy),
+            self.time_rules.before_market_open(spy, 10), self._rebalance)
 
     def _select_assets(self, data):
         current_date = self.Time.date()
@@ -23,7 +26,8 @@ class ETFGFundFlowsAlgorithm(ETFAlgorithm):
             etfs = [etf for etf in etfs if etf.fund_flow < 0]
         elif self.strategy in [FlowStrat.TOP10_NAV_LONG_FLOWS_POS_STOP5, FlowStrat.TOP10_NAV_LONG_FLOWS_POS]:
             etfs = [etf for etf in etfs if etf.fund_flow > 0]
-        symbols = [etf.symbol for etf in etfs][-10:]
+        etfs = etfs[-10:]
+        symbols = [etf.symbol for etf in etfs]
         self.debug(f'{len(symbols)} symbols for {str(current_date)} uni {data[0].symbol} restr {self.restrict_to[0]}')
         pf = ' '.join([str(x) for x in symbols])
         self.debug(pf)
