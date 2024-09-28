@@ -23,7 +23,10 @@ class ETFAlgorithm(CalmarAlgorithm):
         self.get_etf_industry()
         self.restrict_to = self.df_etf_industry.symbol.values
         self.strategy = strategy
-        self.set_name(f'{str(self.strategy)} {str(self.start_date)[0:10]}-{str(self.end_date)[0:10]}')
+        ss = str(self.strategy)
+        sd = str(self.start_date)[0:10].replace('-','')
+        se = str(self.end_date)[0:10].replace('-','')
+        self.set_name(f"{ss} {sd}-{se}")
 
     def __init__(self):
         super().__init__()

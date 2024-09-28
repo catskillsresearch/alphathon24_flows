@@ -8,7 +8,7 @@ from fund_flow import FundFlow
 class ETFGFundFlowsAlgorithm(ETFAlgorithm):
 
     def initialize(self):
-        strat = FlowStrat.TOP10_NAV_LONG # TOP10_NAV_LONG_FLOWS_POS_STOP5
+        strat = FlowStrat.TOP10_NAV_LS_FLOWS_NEGPOS_STOP5
         finish = (2022,4,1)
         self.boilerplate(strat, *finish)
         self._universe = self.add_universe(FundFlow, 'FundFlow', Resolution.DAILY, self._select_assets)
@@ -21,11 +21,15 @@ class ETFGFundFlowsAlgorithm(ETFAlgorithm):
     def _select_assets(self, data):
         current_date = self.Time.date()
         self.debug(f'select_assets: {str(current_date)[0:10]} strategy {str(self.strategy)[0:10]}')
-        etfs = list(sorted([etf for etf in data if etf.symbol in self.restrict_to and etf.nav > 0], key=lambda etf: etf.nav))
+        self.etfs = list(sorted([etf for etf in data if etf.symbol in self.restrict_to and etf.nav > 0], key=lambda etf: etf.nav))
         if self.strategy in [FlowStrat.TOP10_NAV_LONG_FLOWS_NEG, FlowStrat.TOP10_NAV_LONG_FLOWS_NEG_STOP5]:
-            etfs = [etf for etf in etfs if etf.fund_flow < 0]
+            etfs = [etf for etf in self.etfs if etf.fund_flow < 0]
         elif self.strategy in [FlowStrat.TOP10_NAV_LONG_FLOWS_POS_STOP5, FlowStrat.TOP10_NAV_LONG_FLOWS_POS]:
-            etfs = [etf for etf in etfs if etf.fund_flow > 0]
+            etfs = [etf for etf in self.etfs if etf.fund_flow > 0]
+        elif self.strategy in [FlowStrat.TOP10_NAV_LS_FLOWS_POSNEG_STOP5, FlowStrat.TOP10_NAV_LS_FLOWS_NEGPOS_STOP5]:
+            top_5_positive_flow = [etf for etf in self.etfs if etf.fund_flow > 0][-5:]
+            top_5_negative_flow = [etf for etf in self.etfs if etf.fund_flow < 0][-5:]
+            etfs = top_5_positive_flow + top_5_negative_flow
         etfs = etfs[-10:]
         symbols = [etf.symbol for etf in etfs]
         self.debug(f'{len(symbols)} symbols for {str(current_date)} uni {data[0].symbol} restr {self.restrict_to[0]}')
@@ -37,13 +41,26 @@ class ETFGFundFlowsAlgorithm(ETFAlgorithm):
         if not self._universe.selected:
             return
         n = len(self._universe.selected)
-        self.debug(f'rebalance {n}')
         symbols = [symbol for symbol in self._universe.selected if self.securities[symbol].price]
         if not symbols:
             return
-        weight = 0.9 / len(symbols)
-        for symbol in symbols:
-            self.set_holdings(symbol, weight, True)
+        if self.strategy in [FlowStrat.TOP10_NAV_LS_FLOWS_POSNEG_STOP5, FlowStrat.TOP10_NAV_LS_FLOWS_NEGPOS_STOP5]:
+            top_5_positive_flow = [etf for etf in self.etfs if etf.fund_flow > 0]
+            top_5_negative_flow = [etf for etf in self.etfs if etf.fund_flow < 0]
+            if self.strategy == FlowStrat.TOP10_NAV_LS_FLOWS_POSNEG_STOP5:
+                pos, neg = top_5_positive_flow, top_5_negative_flow
+            else:
+                neg, pos = top_5_positive_flow, top_5_negative_flow
+            weight = 0.9 / len(pos)
+            for etf in pos:
+                self.set_holdings(etf.symbol, weight, True)
+            weight = 0.9 / len(neg)
+            for etf in neg:
+                self.set_holdings(etf.symbol, -weight, True)
+        else:
+            weight = 0.9 / len(symbols)
+            for symbol in symbols:
+                self.set_holdings(symbol, weight, True)
 
     def on_data(self, data):
         self.debug('on_data')
