@@ -13,7 +13,7 @@ class ETFAlgorithm(CalmarAlgorithm):
         self.df_etf_industry = pd.read_csv(StringIO(S))
 
     def boilerplate(self, strategy, yyyy, mm, dd):
-        self.set_start_date(2022, 1, 1)
+        self.set_start_date(2022,1,1)
         self.set_end_date(yyyy, mm, dd) # 4/1 for full scenario
         self.starting_cash = 1_000_000_000
         self.set_cash(self.starting_cash)
@@ -29,7 +29,7 @@ class ETFAlgorithm(CalmarAlgorithm):
             self.date_rules.every_day(spy),
             self.time_rules.before_market_open(spy, 10), self._rebalance)
         self.strategy = strategy
-        self.set_name(str(self.strategy))
+        self.set_name(f'{str(self.strategy)} {str(self.start_date)[0:10]}-{str(self.end_date)[0:10]}')
 
     def __init__(self):
         super().__init__()
