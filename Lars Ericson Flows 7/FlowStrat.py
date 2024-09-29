@@ -13,6 +13,8 @@ class FlowStrat(StrEnum):
     TOP10_NAV_LONG_FLOWS_POS_STOP5 = 'Highest NAV Flows In Top 10 Long 5% stop loss'
     TOP10_NAV_LS_FLOWS_POSNEG_STOP5 = 'Highest NAV Top 5 Flows In Long Flows Out Short 5% stop loss'
     TOP10_NAV_LS_FLOWS_NEGPOS_STOP5 = 'Highest NAV Top 5 Flows In Short Flows Out Long 5% stop loss'
+    TOP10_NAV_LS_FLOWS_1DFWDRHO_POS_STOP5 = 'Highest NAV Top 5 Towards Rho 5% stop loss'
+    TOP10_NAV_LS_FLOWS_1DFWDRHO_NEG_STOP5 = 'Highest NAV Top 5 Against Rho 5% stop loss'
 
 def stop_percentage_of(strat):
     if strat in [FlowStrat.TOP10_NAV_LONG_FLOWS_NEG_STOP5, FlowStrat.TOP10_NAV_LONG_FLOWS_POS_STOP5]:
