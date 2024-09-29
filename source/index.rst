@@ -26,13 +26,18 @@ Can ETF Fund Flows Prove Useful in Forecasting?
       September 30, 2024<
       \end{center}
 
-Add your content using ``reStructuredText`` syntax. See the
-`reStructuredText <https://www.sphinx-doc.org/en/master/usage/restructuredtext/index.html>`_
-documentation for details.
-
-
 .. toctree::
    :maxdepth: 2
-   :caption: Contents:
    :numbered:
+   :caption: Contents:
 
+   problem_statement
+   data_analysis
+   investable_universe
+   strategy
+   risk_management
+   transaction_costs
+   conclusions
+   code
+   
+   

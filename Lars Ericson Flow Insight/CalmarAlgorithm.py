@@ -15,6 +15,15 @@ class CalmarAlgorithm(QCAlgorithm):
         self.equity_over_time[self.time] = self.portfolio.total_portfolio_value
 
     def on_end_of_algorithm(self):
+        # Cancel all open orders before liquidation
+        self.transactions.cancel_open_orders()
+        self.debug("All open orders cancelled.")
+
+        # Liquidate all positions
+        self.liquidate()
+        self.debug("All positions have been liquidated.")
+
+        # Calculate the Calmar Ratio
         annualized_return = self.calculate_annualized_return()
         max_drawdown = self.calculate_max_drawdown()
         calmar_ratio = annualized_return / abs(max_drawdown)
