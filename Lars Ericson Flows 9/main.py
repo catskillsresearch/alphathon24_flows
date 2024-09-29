@@ -11,7 +11,7 @@ class ETFGFundFlowsAlgorithm(CalmarAlgorithm):
     def initialize(self):
         self.df_flow_ret_corr = None
         self.get_flow_ret_corr()
-        self.strategy = FlowStrat.TOP10_NAV_LS_FLOWS_1DFWDRHO_POS_STOP5
+        self.strategy = FlowStrat.TOP10_NAV_LS_FLOWS_1DFWDRHO_NEG_STOP5
         # historical_cutoff for universe calibration was 20220701, so don't trade before that to avoid future information
         self.set_start_date(2022, 7, 1)
         self.set_end_date(2022,7,15)
@@ -124,7 +124,6 @@ class ETFGFundFlowsAlgorithm(CalmarAlgorithm):
                 targets.append(PortfolioTarget(etf.symbol, sign * weight))
         if targets:  # if no information just coast
             self.set_holdings(targets, liquidate_existing_holdings=True)
-        self.debug("Rebalancing completed.") 
     
     def _rebalance_TOP10_NAV_LS_FLOWS_1DFWDRHO_NEG_STOP5(self):
     	return self._rebalance_TOP10_NAV_LS_FLOWS_1DFWDRHO_NEG_STOP5_alloc(1.0)
