@@ -8,9 +8,11 @@ from fund_flow import FundFlow
 class ETFGFundFlowsAlgorithm(ETFAlgorithm):
 
     def initialize(self):
-        strat = FlowStrat.TOP10_NAV_LS_FLOWS_NEGPOS_STOP5
-        finish = (2022,4,1)
-        self.boilerplate(strat, *finish)
+        strat = FlowStrat.TOP10_NAV_LONG
+        self.historical_cutoff = 20220701  # FYI
+        start = (2023,1,1)
+        finish = (2023,1,10)
+        self.boilerplate(strat, start, finish)
         self._universe = self.add_universe(FundFlow, 'FundFlow', Resolution.DAILY, self._select_assets)
         self.set_stop_percentage(strat)
         spy = Symbol.create('SPY', SecurityType.EQUITY, Market.USA)
@@ -20,18 +22,21 @@ class ETFGFundFlowsAlgorithm(ETFAlgorithm):
 
     def _select_assets(self, data):
         current_date = self.Time.date()
-        self.debug(f'select_assets: {str(current_date)[0:10]} strategy {str(self.strategy)[0:10]}')
-        self.etfs = list(sorted([etf for etf in data if etf.symbol in self.restrict_to and etf.nav > 0], key=lambda etf: etf.nav))
+        self.debug(f'select_assets: {str(current_date)[0:10]} strategy {str(self.strategy)}')
+        # self.etfs = list(sorted([etf for etf in data if etf.symbol.split(' ')[0] in self.restrict_to and etf.nav > 0], key=lambda etf: etf.nav))
+        self.etfs = [x for x in data][0:4]
+        foo = ' '.join([x.symbol.value for x in self.etfs])
+        self.debug(f'foo {foo} bar {len(self.restrict_to)}')
         if self.strategy in [FlowStrat.TOP10_NAV_LONG_FLOWS_NEG, FlowStrat.TOP10_NAV_LONG_FLOWS_NEG_STOP5]:
-            etfs = [etf for etf in self.etfs if etf.fund_flow < 0]
+            self.etfs = [etf for etf in self.etfs if etf.fund_flow < 0]
         elif self.strategy in [FlowStrat.TOP10_NAV_LONG_FLOWS_POS_STOP5, FlowStrat.TOP10_NAV_LONG_FLOWS_POS]:
-            etfs = [etf for etf in self.etfs if etf.fund_flow > 0]
+            self.etfs = [etf for etf in self.etfs if etf.fund_flow > 0]
         elif self.strategy in [FlowStrat.TOP10_NAV_LS_FLOWS_POSNEG_STOP5, FlowStrat.TOP10_NAV_LS_FLOWS_NEGPOS_STOP5]:
             top_5_positive_flow = [etf for etf in self.etfs if etf.fund_flow > 0][-5:]
             top_5_negative_flow = [etf for etf in self.etfs if etf.fund_flow < 0][-5:]
-            etfs = top_5_positive_flow + top_5_negative_flow
-        etfs = etfs[-10:]
-        symbols = [etf.symbol for etf in etfs]
+            self.etfs = top_5_positive_flow + top_5_negative_flow
+        self.etfs = self.etfs[-10:]
+        symbols = [etf.symbol for etf in self.etfs]
         self.debug(f'{len(symbols)} symbols for {str(current_date)} uni {data[0].symbol} restr {self.restrict_to[0]}')
         pf = ' '.join([str(x) for x in symbols])
         self.debug(pf)

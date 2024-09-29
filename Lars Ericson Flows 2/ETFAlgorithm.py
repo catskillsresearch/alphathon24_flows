@@ -11,9 +11,14 @@ class ETFAlgorithm(CalmarAlgorithm):
         S = self.object_store.read(fn)
         self.df_etf_industry = pd.read_csv(StringIO(S))
 
-    def boilerplate(self, strategy, yyyy, mm, dd):
-        self.set_start_date(2022,1,1)
-        self.set_end_date(yyyy, mm, dd) # 4/1 for full scenario
+    def get_flow_ret_corr(self):
+        fn = 'df_flow_ret_corr_ericson.csv'
+        str = self.object_store.read(fn)
+        self.df_flow_ret_corr = pd.read_csv(StringIO(str))
+
+    def boilerplate(self, strategy, start, finish):
+        self.set_start_date(2022, 1, 1)
+        self.set_end_date(2022, 2, 1)
         self.starting_cash = 1_000_000_000
         self.set_cash(self.starting_cash)
         self.set_security_initializer(
@@ -21,7 +26,8 @@ class ETFAlgorithm(CalmarAlgorithm):
         )
         self.universe_settings.resolution = Resolution.DAILY
         self.get_etf_industry()
-        self.restrict_to = self.df_etf_industry.symbol.values
+        self.get_flow_ret_corr()
+        self.restrict_to = self.df_flow_ret_corr.Ticker.unique()
         self.strategy = strategy
         ss = str(self.strategy)
         sd = str(self.start_date)[0:10].replace('-','')
