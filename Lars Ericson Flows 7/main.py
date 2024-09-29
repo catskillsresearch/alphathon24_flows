@@ -10,11 +10,11 @@ class ETFGFundFlowsAlgorithm(CalmarAlgorithm):
 
     def initialize(self):
         self.useonce = True # new
-        self.strategy = FlowStrat.TOP10_NAV_LS_FLOWS_1DFWDRHO_NEG_STOP5
+        self.strategy = FlowStrat.TOP10_NAV_LS_FLOWS_1DFWDRHO_POS_STOP5
         # historical_cutoff for universe calibration was 20220701, so don't trade before that to avoid future information
         self.set_start_date(2022, 7, 1)
-        #self.set_end_date(2022,7,4)
-        self.set_end_date(2022, 10, 1)
+        self.set_end_date(2022,7,4)
+        #self.set_end_date(2022, 10, 1)
         self.starting_cash = 1_000_000_000
         self.set_cash(self.starting_cash)
         self.set_warm_up(timedelta(1))
@@ -76,11 +76,11 @@ class ETFGFundFlowsAlgorithm(CalmarAlgorithm):
         if not symbols:
             return
         if self.strategy in [FlowStrat.TOP10_NAV_LS_FLOWS_POSNEG_STOP5, FlowStrat.TOP10_NAV_LS_FLOWS_NEGPOS_STOP5]:
-            self._rebalance_TOP10_NAV_LS_FLOWS_POSNEG_STOP5()
+            return self._rebalance_TOP10_NAV_LS_FLOWS_POSNEG_STOP5()
         elif self.strategy == FlowStrat.TOP10_NAV_LS_FLOWS_1DFWDRHO_POS_STOP5:
-            self._rebalance_TOP10_NAV_LS_FLOWS_1DFWDRHO_POS_STOP5()
+            return self._rebalance_TOP10_NAV_LS_FLOWS_1DFWDRHO_POS_STOP5()
         elif self.strategy == FlowStrat.TOP10_NAV_LS_FLOWS_1DFWDRHO_NEG_STOP5:
-            self._rebalance_TOP10_NAV_LS_FLOWS_1DFWDRHO_NEG_STOP5()
+            return self._rebalance_TOP10_NAV_LS_FLOWS_1DFWDRHO_NEG_STOP5()
         else:
             weight = 0.9 / len(symbols)
             for symbol in symbols:
@@ -99,8 +99,8 @@ class ETFGFundFlowsAlgorithm(CalmarAlgorithm):
         weight = 0.9 / len(neg)
         for etf in neg:
             self.set_holdings(etf.symbol, -weight, True)
-
-    def rebalance_TOP10_NAV_LS_FLOWS_1DFWDRHO_NEG_STOP5(self):
+    
+    def _rebalance_TOP10_NAV_LS_FLOWS_1DFWDRHO_NEG_STOP5_alloc(self, sign):
         top_5_positive_flow = [etf for etf in self.etfs if etf.fund_flow > 0]
         top_5_negative_flow = [etf for etf in self.etfs if etf.fund_flow < 0]
         # Implement your rebalancing logic here
@@ -114,8 +114,6 @@ class ETFGFundFlowsAlgorithm(CalmarAlgorithm):
                 self.debug(f'missing rho for {etf.symbol.value}')
             if rho > 0: # and flow > 0
                 longs.append((rho, etf))
-            elif rho == 0:
-                self.set_holdings(etf.symbol, 0, True)
             else: # rho < 0 and flow > 0
                 shorts.append((-rho, etf))
         for etf in top_5_negative_flow:
@@ -126,73 +124,25 @@ class ETFGFundFlowsAlgorithm(CalmarAlgorithm):
                 self.debug(f'missing rho for {etf.symbol.value}')
             if rho > 0: # and flow < 0
                 shorts.append((rho, etf))
-            elif rho == 0:
-                self.set_holdings(etf.symbol, 0, True)
             else: # rho < 0 and flow < 0
                 longs.append((-rho, etf))
-        # Retrieve current holdings
-        for kvp in self.portfolio:
-            security = kvp.value
-            if security.invested:
-                symbol = security.Symbol
-                if symbol not in self.etfs:
-                    self.set_holdings(etf.symbol, 0, True)
+        targets = []
         sum_long_rho = sum([rho for rho,etf in longs])
-        sum_short_rho = sum([rho for rho,etf in shorts])
         for rho, etf in longs:
-            weight = 0.9 * rho/sum_long_rho
-            self.set_holdings(etf.symbol, -weight, True)
+            weight = rho/sum_long_rho
+            targets.append(PortfolioTarget(etf.symbol, sign * weight))
+        sum_short_rho = sum([rho for rho,etf in shorts])
         for rho, etf in shorts:
-            weight = - 0.9 * rho/sum_long_rho
-            self.set_holdings(etf.symbol, -weight, True)
+            weight = -rho/sum_short_rho
+            targets.append(PortfolioTarget(etf.symbol, sign * weight))
+        self.set_holdings(targets, liquidate_existing_holdings=True)
         self.debug("Rebalancing completed.") 
     
+    def _rebalance_TOP10_NAV_LS_FLOWS_1DFWDRHO_NEG_STOP5(self):
+    	return self._rebalance_TOP10_NAV_LS_FLOWS_1DFWDRHO_NEG_STOP5_alloc(1.0)
+  
     def _rebalance_TOP10_NAV_LS_FLOWS_1DFWDRHO_POS_STOP5(self):
-        top_5_positive_flow = [etf for etf in self.etfs if etf.fund_flow > 0]
-        top_5_negative_flow = [etf for etf in self.etfs if etf.fund_flow < 0]
-        # Implement your rebalancing logic here
-        longs = []
-        shorts = []
-        for etf in top_5_positive_flow:
-            try:
-                rho = self.correlations[etf.symbol]
-            except:
-                rho = 0
-                self.debug(f'missing rho for {etf.symbol.value}')
-            if rho > 0: # and flow > 0
-                longs.append((rho, etf))
-            elif rho == 0:
-                self.set_holdings(etf.symbol, 0, True)
-            else: # rho < 0 and flow > 0
-                shorts.append((-rho, etf))
-        for etf in top_5_negative_flow:
-            try:
-                rho = self.correlations[etf.symbol]
-            except:
-                rho = 0
-                self.debug(f'missing rho for {etf.symbol.value}')
-            if rho > 0: # and flow < 0
-                shorts.append((rho, etf))
-            elif rho == 0:
-                self.set_holdings(etf.symbol, 0, True)
-            else: # rho < 0 and flow < 0
-                longs.append((-rho, etf))
-        # Retrieve current holdings
-        for kvp in self.portfolio:
-            security = kvp.value
-            if security.invested:
-                symbol = security.Symbol
-                if symbol not in self.etfs:
-                    self.set_holdings(etf.symbol, 0, True)
-        sum_long_rho = sum([rho for rho,etf in longs])
-        sum_short_rho = sum([rho for rho,etf in shorts])
-        for rho, etf in longs:
-            weight = 0.9 * rho/sum_long_rho
-            self.set_holdings(etf.symbol, weight, True)
-        for rho, etf in shorts:
-            weight = - 0.9 * rho/sum_long_rho
-            self.set_holdings(etf.symbol, weight, True)
-        self.debug("Rebalancing completed.")
+      	return self._rebalance_TOP10_NAV_LS_FLOWS_1DFWDRHO_NEG_STOP5_alloc(-1.0)
 
     def on_data(self, data):
         super().on_data(data)
