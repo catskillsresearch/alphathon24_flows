@@ -9,11 +9,12 @@ from fund_flow import FundFlow
 class ETFGFundFlowsAlgorithm(CalmarAlgorithm):
 
     def initialize(self):
-        self.useonce = True # new
+        self.useonce = True
+        self.df_flow_ret_corr = None
         self.strategy = FlowStrat.TOP10_NAV_LS_FLOWS_1DFWDRHO_POS_STOP5
         # historical_cutoff for universe calibration was 20220701, so don't trade before that to avoid future information
         self.set_start_date(2022, 7, 1)
-        self.set_end_date(2022,7,4)
+        self.set_end_date(2022,7,15)
         #self.set_end_date(2022, 10, 1)
         self.starting_cash = 1_000_000_000
         self.set_cash(self.starting_cash)
@@ -26,11 +27,11 @@ class ETFGFundFlowsAlgorithm(CalmarAlgorithm):
         self.schedule.on(
             self.date_rules.every_day(spy),
             self.time_rules.before_market_open(spy, 10), self._rebalance)
-        self.get_etf_industry()
         self.get_flow_ret_corr()
         self.restrict_to = self.df_flow_ret_corr.Ticker.unique()
         self.set_strategy_name()
         self.set_stop_percentage(self.strategy)
+        self.get_etf_industry()
 
     def set_strategy_name(self):
         ss = str(self.strategy)
@@ -41,10 +42,7 @@ class ETFGFundFlowsAlgorithm(CalmarAlgorithm):
     def _select_assets(self, data):
         current_date = self.Time.date()
         self.etfs = list(sorted([etf for etf in data if etf.symbol.value in self.restrict_to and etf.nav > 0], key=lambda etf: etf.nav))
-        try:
-            self.correlations = {etf.symbol: self.get_flow_ret1d_correlation(etf.symbol.value, current_date) for etf in self.etfs}
-        except:
-            self.debug('blooye')
+        self.correlations = {etf.symbol: self.get_flow_ret1d_correlation(etf.symbol.value, current_date) for etf in self.etfs}
         if self.strategy in [FlowStrat.TOP10_NAV_LONG_FLOWS_NEG, FlowStrat.TOP10_NAV_LONG_FLOWS_NEG_STOP5]:
             self.etfs = [etf for etf in self.etfs if etf.fund_flow < 0]
         elif self.strategy in [FlowStrat.TOP10_NAV_LONG_FLOWS_POS_STOP5, FlowStrat.TOP10_NAV_LONG_FLOWS_POS]:
@@ -62,9 +60,9 @@ class ETFGFundFlowsAlgorithm(CalmarAlgorithm):
 
     def get_flow_ret1d_correlation(self, sym, current_date):
         rho = self.df_flow_ret_corr[(self.df_flow_ret_corr.Date == current_date) & (self.df_flow_ret_corr.Ticker == sym)]
-        try:
+        if len(rho):
             rho = rho.iloc[0].CorrRF
-        except:
+        else:
             rho = 0
         return rho
 
@@ -107,21 +105,19 @@ class ETFGFundFlowsAlgorithm(CalmarAlgorithm):
         longs = []
         shorts = []
         for etf in top_5_positive_flow:
-            try:
+            if etf.symbol in rho:
                 rho = self.correlations[etf.symbol]
-            except:
+            else:
                 rho = 0
-                self.debug(f'missing rho for {etf.symbol.value}')
             if rho > 0: # and flow > 0
                 longs.append((rho, etf))
             else: # rho < 0 and flow > 0
                 shorts.append((-rho, etf))
         for etf in top_5_negative_flow:
-            try:
+            if etf.symbol in rho:
                 rho = self.correlations[etf.symbol]
-            except:
+            else:
                 rho = 0
-                self.debug(f'missing rho for {etf.symbol.value}')
             if rho > 0: # and flow < 0
                 shorts.append((rho, etf))
             else: # rho < 0 and flow < 0
@@ -164,9 +160,9 @@ class ETFGFundFlowsAlgorithm(CalmarAlgorithm):
         self.df_etf_industry = pd.read_csv(StringIO(S))
 
     def get_flow_ret_corr(self):
-        try:
+        if self.df_flow_ret_corr is not None:
             return self.df_flow_ret_corr
-        except:
+        else:
             fn = 'df_flow_ret_corr_ericson.csv'
             S = self.object_store.read(fn)
             self.df_flow_ret_corr = pd.read_csv(StringIO(S))
