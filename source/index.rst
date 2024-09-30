@@ -33,7 +33,6 @@ Can ETF Fund Flows Prove Useful in Forecasting?
 
    problem_statement
    data_analysis
-   investable_universe
    strategy
    risk_management
    transaction_costs

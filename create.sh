@@ -15,3 +15,4 @@ pip install graphviz
 pip install plantuml
 pip install docutils
 pip install pygments
+pip install sphinxcontrib-fulltoc

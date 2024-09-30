@@ -11,11 +11,11 @@ class ETFGFundFlowsAlgorithm(CalmarAlgorithm):
     def initialize(self):
         self.df_flow_ret_corr = None
         self.get_flow_ret_corr()
-        self.strategy = FlowStrat.TOP10_NAV_LS_FLOWS_1DFWDRHO_INSIGHT_STOP5
-        #self.strategy = FlowStrat.TOP10_NAV_LS_FLOWS_1DFWDRHO_INSIGHT
+        #self.strategy = FlowStrat.TOP10_NAV_LS_FLOWS_1DFWDRHO_INSIGHT_STOP5
+        self.strategy = FlowStrat.TOP10_NAV_LS_FLOWS_1DFWDRHO_INSIGHT
         # historical_cutoff for universe calibration was 20220701, so don't trade before that to avoid future information
 
-        if False:                             # Try this period
+        if True:                             # Try this period
             self.set_start_date(2022, 7, 1)
             self.set_end_date(2022, 10, 1)
         else:
