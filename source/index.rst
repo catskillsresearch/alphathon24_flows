@@ -3,8 +3,8 @@
    You can adapt this file completely to your liking, but it should at least
    contain the root `toctree` directive.
 
-Can ETF Fund Flows Prove Useful in Forecasting?
-===============================================
+Trading correlation between ETF fund flows and 1D forward return
+================================================================
 
 .. only:: html
 
@@ -13,7 +13,10 @@ Can ETF Fund Flows Prove Useful in Forecasting?
       <div style="text-align: center;">
       <strong>Lars Ericson<strong></br>
       <em>Alphathon 24</em></br>
-      September 30, 2024
+      October 2, 2024 </br>
+      FINAL VERSION </br>
+      <em>email:</em> erxnmedia@hotmail.com</br>
+      </em>Challenge:</em> Fund flows and forward returns
       </div>
 
 .. only:: latex
@@ -23,7 +26,10 @@ Can ETF Fund Flows Prove Useful in Forecasting?
       \begin{center}
       \textbf{Lars Ericson} \\
       \textit{Alphathon 24} \\
-      September 30, 2024<
+      October 2, 2024 \\
+      FINAL VERSION \\    
+      email: erxnmedia@hotmail.com \\
+      Challenge: Fund flows and forward returns
       \end{center}
 
 .. toctree::
@@ -31,12 +37,13 @@ Can ETF Fund Flows Prove Useful in Forecasting?
    :numbered:
    :caption: Contents:
 
-   problem_statement
+   summary
    data_analysis
-   strategy
-   risk_management
-   transaction_costs
+   methodology
+   performance
    conclusions
+   references
    code
+
    
    

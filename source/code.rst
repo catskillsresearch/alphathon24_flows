@@ -1,7 +1,7 @@
 QuantConnect Code
 =================
 
-The flow project for Lars Ericson is on QuantConnect here: https://www.quantconnect.com/project/19651769
+The flow project for Lars Ericson is on QuantConnect here: https://www.quantconnect.com/project/19690262.
 
 This section incorporates the Python code used in the flow algo and data analysis and preparation.
 

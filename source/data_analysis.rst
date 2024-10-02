@@ -1,4 +1,4 @@
-Data analysis
+Data Insights
 =============
 
 .. toctree::

@@ -1,6 +1,5 @@
-Executive Summary
-=================
-
+Detail
+======
 
 We are given data on ETF fund flows and 1 day returns.  The question is whether fund flows predict forward returns.  We find that most funds do not have a statistically significant correlation with returns.  Those that do have a somewhat persistent correlation over periods of 1 day, 7 days and 2 weeks.
 
@@ -22,4 +21,4 @@ The results are as follows, on notional of $1B:
    :file: flows.csv
    :header: "Time Period","Stop Loss","Sharpe Ratio","Calmar Ratio","Orders","Transaction Cost","P&L","Strat Return","SPY Return"
 
-All code and results are available in QuantConnect project https://www.quantconnect.com/project/19651769.
+All code and results are available in QuantConnect project https://www.quantconnect.com/project/19690262.

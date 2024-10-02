@@ -15,12 +15,12 @@ class ETFGFundFlowsAlgorithm(CalmarAlgorithm):
         self.strategy = FlowStrat.TOP10_NAV_LS_FLOWS_1DFWDRHO_INSIGHT
         # historical_cutoff for universe calibration was 20220701, so don't trade before that to avoid future information
 
-        if True:                             # Try this period
+        if True:                             # In-sample period
             self.set_start_date(2022, 7, 1)
             self.set_end_date(2022, 10, 1)
         else:
-            self.set_start_date(2022, 10, 1)  # Try a different period
-            self.set_end_date(2022, 12, 31)
+            self.set_start_date(2024, 6, 1)  # Out of sample period
+            self.set_end_date(2024, 9, 1)
 
         self.starting_cash = 1_000_000_000
         self.set_cash(self.starting_cash)
@@ -156,6 +156,7 @@ class ETFGFundFlowsAlgorithm(CalmarAlgorithm):
             S = self.object_store.read('dfrho_ericson.csv')
             self.df_flow_ret_corr = pd.read_csv(StringIO(S))
             self.df_flow_ret_corr.Date = self.df_flow_ret_corr.Date.apply(lambda date_int: datetime.strptime(str(date_int), '%Y-%m-%d').date())
+            self.debug(f"RHO goes to {str(self.df_flow_ret_corr.iloc[-1].Date)}")
             return self.df_flow_ret_corr
 
     def get_correlation(self, sym, current_date):
