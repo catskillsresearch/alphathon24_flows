@@ -1,11 +1,13 @@
 Findings
 ========
 
-   
-.. raw:: html
+We demonstrated a credible flow-1day forward return long/short strategy.
 
-   <div style="color: red;">
-   * Findings: Highlight clearly the main results derived from your analysis. Highlight how
-   implementable and relevant your results are by taking into account relevant trading costs
-   and implementation details.
-   </div>
+We attempted one risk management technique which pessimized the results.
+
+Flow correlation with forward returns seems generally immaterial, but where it does exist, can be sticky.
+
+Coding the insight as a trading strategy was helpful to clarify the
+salient structure in the author's mind.  More work needs to be done to
+establish whether the flow-return relationship can be turned into a
+reliable trading strategy.

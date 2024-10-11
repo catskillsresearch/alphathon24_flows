@@ -1,10 +1,7 @@
 Soundness
 =========
 
-
-.. raw:: html
-
-   <div style="color: red;">
-   Soundness of Approach: Does the solution rely on a sound economic or financial
-   hypothesis? Are the techniques used appropriate for the problem at hand?
-   </div>
+We attempted to establish statistical significance of a somewhat elusive postulated effect.
+So we started on a relatively solid statistical basis to propose a strategy attempting to exploit it.
+We were rewarded with a good positive return in both sample periods, suggesting that the effect is
+worth further exploration and possible exploitation in a fund idea.

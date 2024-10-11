@@ -42,7 +42,6 @@ Trading correlation between ETF fund flows and 1D forward return
    methodology
    performance
    conclusions
-   references
    code
 
    
