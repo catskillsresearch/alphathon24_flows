@@ -1,0 +1,12 @@
+{
+    "algorithm-language": "Python",
+    "parameters": {
+        "quantiles": "10",
+        "lookback_months": "6"
+    },
+    "description": "Monitor the trailing 6 month return for the constituents of the NASDAQ 100 Index. At the start of every trading day, rebalance the portfolio to have equal exposure to the 10% of stocks with the greatest momentum.",
+    "cloud-id": 20045239,
+    "organization-id": "fe818a45ce802e0fa2b97c52edd1f952",
+    "python-venv": 1,
+    "encrypted": false
+}
