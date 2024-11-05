@@ -1,60 +1,18 @@
 from AlgorithmImports import *
-
-class TrailingStopRiskManagementModel1(RiskManagementModel):
-    def __init__(self, maximum_drawdown_percent: float = 0.05) -> None:
-        self.maximum_drawdown_percent = abs(maximum_drawdown_percent)
-        self.trailing_absolute_holdings_state: dict = {}
-
-    def manage_risk(self, algorithm, targets):
-        risk_adjusted_targets = list()
-        for kvp in algorithm.securities:
-            symbol = kvp.key
-            security = kvp.value
-
-            if not security.invested:
-                self.trailing_absolute_holdings_state.pop(symbol, None)
-                continue
-
-            position = PositionSide.LONG if security.holdings.is_long else PositionSide.SHORT
-            absolute_holdings_value = security.holdings.absolute_holdings_value
-            trailing_absolute_holdings_state = self.trailing_absolute_holdings_state.get(symbol)
-
-            if trailing_absolute_holdings_state is None or position != trailing_absolute_holdings_state.position:
-                self.trailing_absolute_holdings_state[symbol] = trailing_absolute_holdings_state = self.HoldingsState(position, security.holdings.absolute_holdings_cost)
-
-            trailing_absolute_holdings_value = trailing_absolute_holdings_state.absolute_holdings_value
-
-            if ((position == PositionSide.LONG and trailing_absolute_holdings_value < absolute_holdings_value) or
-                (position == PositionSide.SHORT and trailing_absolute_holdings_value > absolute_holdings_value)):
-                self.trailing_absolute_holdings_state[symbol].absolute_holdings_value = absolute_holdings_value
-                continue
-
-            drawdown = abs((trailing_absolute_holdings_value - absolute_holdings_value) / trailing_absolute_holdings_value)
-            if self.maximum_drawdown_percent < drawdown:
-                algorithm.insights.cancel([symbol])
-                self.trailing_absolute_holdings_state.pop(symbol, None)
-                risk_adjusted_targets.append(PortfolioTarget(symbol, 0))
-
-                # Reset last_rebalance to None when a trailing stop is executed
-                algorithm.last_rebalance = None
-
-        return risk_adjusted_targets
-
-    class HoldingsState:
-        def __init__(self, position, absolute_holdings_value):
-            self.position = position
-            self.absolute_holdings_value = absolute_holdings_value
+from TrailingStopRMModel import TrailingStopRMModel
 
 class ETFCalmarOptimizer(QCAlgorithm):
-
     def initialize(self):
         self.rebalance_period = self.get_parameter('rebalance_period', 1)
-        self.stop_loss_factor = self.get_parameter('stop_loss_factor', 0.05)
+        self.stop_loss_factor = self.get_parameter('stop_loss_factor', 0.02)
         self.lookback = self.get_parameter('lookback', 120)
-        self.set_start_date(2024, 10, 1)
-        #self.set_end_date(2024, 10, 30)
+        if 0:
+            self.set_start_date(2023, 10, 30)
+            self.set_end_date(2024, 10, 30)
+        else:
+            self.set_start_date(2022, 11, 30)
+            self.set_end_date(2023, 11, 30) 
         self.set_cash(2100)
-
         self.etfs = ['SPY', 'IVV', 'VOO', 'VTI', 'QQQ', 'VUG', 'VEA', 'VTV', 'IEFA', 'IWF', 'IJH', 
                      'IJR', 'VIG', 'VWO', 'IEMG', 'VGT', 'GLD', 'VXUS', 'XLK', 'VO', 'IWM', 'RSP', 
                      'SCHD', 'ITOT', 'VB', 'IWD']       
@@ -63,7 +21,15 @@ class ETFCalmarOptimizer(QCAlgorithm):
         self.set_brokerage_model(BrokerageName.TD_AMERITRADE, AccountType.MARGIN)
         self.schedule.on(self.date_rules.every_day(), self.time_rules.at(9, 31), self.rebalance)
         self.last_rebalance = None
-        self.add_risk_management(TrailingStopRiskManagementModel1(self.stop_loss_factor))
+        self.add_risk_management(TrailingStopRMModel(self.stop_loss_factor))
+        self.set_strategy_name()
+        self.starting_portfolio_value = self.portfolio.total_portfolio_value
+        self.portfolio_values = []  # List to store portfolio values over time
+
+    def set_strategy_name(self):
+        sd = str(self.start_date)[0:10].replace('-','')
+        se = str(self.end_date)[0:10].replace('-','')
+        self.set_name(f"{sd}-{se}; {self.rebalance_period} days; stop loss {self.stop_loss_factor*100:.0f}%; lookback {self.lookback} days")
 
     def rebalance(self):
         if self.last_rebalance is None or (self.time - self.last_rebalance).days >= self.rebalance_period:
@@ -71,7 +37,8 @@ class ETFCalmarOptimizer(QCAlgorithm):
             calmar_ratios = {}
             for symbol in self.symbols:
                 history = self.history(symbol, self.lookback, Resolution.DAILY)
-                if len(history) < self.lookback:
+                n_history = len(history)
+                if n_history < self.lookback:
                     continue
                 returns = history["close"].pct_change().dropna()
                 cagr = (1 + returns.mean()) ** 252 - 1
@@ -95,4 +62,24 @@ class ETFCalmarOptimizer(QCAlgorithm):
         return max_drawdown
 
     def on_data(self, data):
-        pass
+        self.portfolio_values.append(self.portfolio.total_portfolio_value)
+
+    def calculate_max_drawdown_pf(self):
+        peak = self.portfolio_values[0]
+        max_drawdown = 0
+        for value in self.portfolio_values:
+            if value > peak:
+                peak = value
+            drawdown = (peak - value) / peak
+            max_drawdown = max(max_drawdown, drawdown)
+        return max_drawdown
+
+    def on_end_of_algorithm(self):
+        ending_value = self.portfolio.total_portfolio_value
+        years = (self.end_date - self.start_date).days / 365.25
+        cagr = (ending_value / self.starting_portfolio_value) ** (1 / years) - 1
+        max_drawdown = self.calculate_max_drawdown_pf()
+        if max_drawdown != 0:
+            calmar_ratio = cagr / abs(max_drawdown)
+            self.set_summary_statistic("Calmar Ratio", f"{calmar_ratio:.2f}")
+            self.set_runtime_statistic("Calmar Ratio", f"{calmar_ratio:.2f}")
